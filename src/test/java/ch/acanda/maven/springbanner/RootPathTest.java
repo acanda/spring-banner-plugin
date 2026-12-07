@@ -47,15 +47,24 @@ class RootPathTest {
                 .generate(RootPath::new)
                 .limit(100)
                 .parallel()
-                .map(rootPath -> {
-                    try {
-                        return rootPath.walkReadableFiles(FigFontResources.class, ".flf").toList();
-                    } catch (IOException e) {
-                        throw new UncheckedIOException(e);
-                    }
-                })
+                .map(rootPath ->
+                             wrapIOException(() -> rootPath.walkReadableFiles(FigFontResources.class, ".flf").toList())
+                )
                 .toList()
         );
+    }
+
+    private static <T> T wrapIOException(final IOExceptionable<T> block) {
+        try {
+            return block.call();
+        } catch (final IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    @FunctionalInterface
+    private interface IOExceptionable<T> {
+        T call() throws IOException;
     }
 
 }
